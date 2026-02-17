@@ -4,22 +4,40 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>??</title>
-
-  <!--
-    FONT: Space Grotesk — geometric, slightly quirky, not corporate.
-    Paired with Space Mono for the glitch/terminal moments.
-    These are siblings from the same designer — they clash intentionally.
-  -->
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;700&family=Space+Mono&display=swap" rel="stylesheet">
 
   <style>
+    /*
+      DUAL THEME SYSTEM
+      We define two complete color palettes — one light, one dark.
+      By default, the light theme tokens are active.
+      When [data-theme="dark"] is added to <html>, the dark tokens override.
+      
+      This is better than toggling individual properties because:
+      1. All color decisions live in one place
+      2. Adding a new color only requires defining it in both themes
+      3. The theme switch is just one attribute change
+    */
     :root {
-      --bg:     #f0ede6;    /* aged paper — not clean white */
+      --bg:     #f0ede6;
       --text:   #0d0d0d;
-      --accent: #ff2400;    /* screaming scarlet */
-      --accent2: #1400ff;   /* electric blue */
+      --accent: #ff2400;
+      --accent2: #1400ff;
       --font:   'Space Grotesk', sans-serif;
       --mono:   'Space Mono', monospace;
+    }
+
+    /*
+      Dark theme override
+      When html[data-theme="dark"] exists, these variables take precedence.
+      We invert the relationship: dark background, light text.
+      Accents stay the same — they work on both backgrounds.
+    */
+    html[data-theme="dark"] {
+      --bg:     #0d0d0d;
+      --text:   #f0ede6;
+      --accent: #ff2400;
+      --accent2: #1400ff;
     }
 
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -32,20 +50,19 @@
       height: 100vh;
       overflow: hidden;
       position: relative;
-      cursor: crosshair;  /* cursor change — small detail, big personality */
+      cursor: crosshair;
+      /*
+        transition on background and color makes the theme switch smooth.
+        0.3s is fast enough to feel responsive, slow enough to see the change.
+      */
+      transition: background 0.3s ease, color 0.3s ease;
     }
 
-    /*
-      NOISE TEXTURE OVERLAY
-      A pseudo-element on body generates a CSS noise pattern.
-      We use an SVG filter via url() data URI — no external files.
-      This is a pure CSS trick to add grain to the background.
-      mix-blend-mode: multiply darkens the grain into the background.
-    */
+    /* Noise texture — same on both themes */
     body::before {
       content: '';
       position: fixed;
-      inset: 0;  /* shorthand for top/right/bottom/left: 0 */
+      inset: 0;
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
       background-size: 200px 200px;
       opacity: 0.035;
@@ -53,27 +70,17 @@
       z-index: 100;
     }
 
-    /* ── HORIZONTAL RULE GRID ──────────────────────────────────
-       Three full-width lines divide the page into horizontal bands.
-       position: fixed keeps them locked to the viewport.
-       This is a brutalist layout technique — structure as decoration.
-    */
     .grid-line {
       position: fixed;
       left: 0; right: 0;
       height: 1px;
       background: var(--text);
       opacity: 0.12;
+      transition: background 0.3s ease;
     }
     .gl-1 { top: 33.33vh; }
     .gl-2 { top: 66.66vh; }
 
-    /* ── GIANT BACKGROUND LETTER ───────────────────────────────
-       A single oversized letter behind everything.
-       position: fixed, enormous font size, low opacity.
-       This is a technique from Swiss typographic posters.
-       user-select: none prevents the user accidentally selecting it.
-    */
     .bg-letter {
       position: fixed;
       font-family: var(--font);
@@ -87,9 +94,53 @@
       pointer-events: none;
       user-select: none;
       z-index: 0;
+      transition: color 0.3s ease;
     }
 
-    /* ── MAIN CONTENT ──────────────────────────────────────────*/
+    /* ── THEME TOGGLE BUTTON ───────────────────────────────────
+       Fixed to top-right corner.
+       Button element (not div + onclick) for proper semantics/accessibility.
+       Keyboard users can Tab to it and press Enter/Space to activate.
+    */
+    .theme-toggle {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 200;
+      
+      /* Reset default button styles */
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: crosshair;
+      
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text);
+      opacity: 0.4;
+      
+      transition: opacity 0.2s ease, color 0.3s ease;
+    }
+
+    .theme-toggle:hover,
+    .theme-toggle:focus {
+      opacity: 1;
+      outline: none; /* We'll add a visible focus state below */
+    }
+
+    /*
+      :focus-visible triggers only when the button is focused via keyboard,
+      not when clicked with a mouse. This is better UX — mouse users don't
+      need to see the outline, but keyboard users do.
+    */
+    .theme-toggle:focus-visible {
+      outline: 1px solid var(--accent);
+      outline-offset: 4px;
+    }
+
+    /* ── REST OF THE LAYOUT (unchanged, just added transitions) ── */
     .stage {
       position: relative;
       z-index: 1;
@@ -97,13 +148,6 @@
       height: 100vh;
     }
 
-    /*
-      ROTATED LABEL — top left
-      transform: rotate(-90deg) rotates the element.
-      transform-origin: left center — it rotates around its left edge.
-      This is a typographic device from editorial design — running text
-      along the margin, perpendicular to the page.
-    */
     .label-side {
       position: absolute;
       left: 24px;
@@ -117,13 +161,9 @@
       transform: rotate(-90deg) translateX(-50%);
       transform-origin: left center;
       white-space: nowrap;
+      transition: color 0.3s ease;
     }
 
-    /* ── THE NAME — deliberately broken layout ─────────────────
-       Instead of a tidy block, we scatter the first and last name
-       at different positions using absolute positioning.
-       This mimics cut-and-paste zine aesthetics.
-    */
     .name-first {
       position: absolute;
       top: 18vh;
@@ -134,12 +174,7 @@
       line-height: 0.9;
       letter-spacing: -0.04em;
       color: var(--text);
-
-      /*
-        mix-blend-mode: multiply makes this element interact with
-        whatever is behind it — overlapping elements blend together.
-        On the aged paper background, this creates depth without shadows.
-      */
+      transition: color 0.3s ease;
     }
 
     .name-last {
@@ -151,24 +186,10 @@
       font-size: clamp(4rem, 11vw, 10rem);
       line-height: 0.9;
       letter-spacing: -0.04em;
-      /*
-        -webkit-text-stroke creates an outlined/stroked text effect.
-        The text fill is transparent, only the stroke shows.
-        This creates a "ghost" version of the text.
-      */
       color: transparent;
       -webkit-text-stroke: 2px var(--text);
-    }
-
-    /*
-      GLITCH EFFECT on the outlined name
-      We use a CSS animation that rapidly shifts the element's
-      position using clip-path and translate, mimicking digital
-      signal corruption. The 'steps(1)' easing makes it snap
-      between states rather than interpolate — more glitchy.
-    */
-    .name-last {
       animation: glitch 4s steps(1) infinite;
+      transition: -webkit-text-stroke-color 0.3s ease;
     }
 
     @keyframes glitch {
@@ -198,7 +219,6 @@
       }
     }
 
-    /* ── ROLE TAG — sticker aesthetic ──────────────────────────*/
     .role-tag {
       position: absolute;
       top: 28vh;
@@ -207,18 +227,18 @@
       font-size: 0.7rem;
       letter-spacing: 0.08em;
       background: var(--accent);
-      color: #f0ede6;
+      /*
+        The tag background stays accent-colored, but the text inverts.
+        On light mode: red bg, light text.
+        On dark mode: red bg, dark text (better contrast).
+      */
+      color: var(--bg);
       padding: 6px 12px 5px;
       text-transform: uppercase;
-      /*
-        transform: rotate() tilts the element slightly.
-        Small rotations (1-3 degrees) feel handmade/stuck-on.
-        More than ~5 degrees starts to look accidental rather than intentional.
-      */
       transform: rotate(-2.5deg);
+      transition: color 0.3s ease, background 0.3s ease;
     }
 
-    /* ── COORDINATES — bottom right corner ─────────────────────*/
     .coordinates {
       position: absolute;
       bottom: 9vh;
@@ -230,9 +250,9 @@
       letter-spacing: 0.06em;
       text-align: right;
       line-height: 1.8;
+      transition: color 0.3s ease;
     }
 
-    /* ── BLOG LINK — torn tape aesthetic ───────────────────────*/
     .blog-link {
       position: absolute;
       bottom: 12vh;
@@ -241,12 +261,6 @@
       display: inline-block;
     }
 
-    /*
-      The link text itself sits inside a box with an
-      SVG-drawn underline that looks hand-drawn/wobbly.
-      We achieve this with a background-image gradient trick
-      and border-bottom with offset.
-    */
     .blog-link-inner {
       display: inline-flex;
       align-items: center;
@@ -267,22 +281,15 @@
       border-color: var(--accent2);
     }
 
-    /* Animated arrow that slides right on hover */
     .blog-link-arrow {
       display: inline-block;
       transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-      /*
-        cubic-bezier(0.34, 1.56, 0.64, 1) is a spring easing —
-        it overshoots slightly and bounces back. The 1.56 y-value
-        exceeds 1, which is what creates the overshoot/spring feel.
-      */
     }
 
     .blog-link:hover .blog-link-arrow {
       transform: translateX(6px);
     }
 
-    /* ── CANVAS — raw oscilloscope underneath everything ───────*/
     canvas {
       position: fixed;
       inset: 0;
@@ -290,11 +297,10 @@
       height: 100%;
       z-index: 0;
       pointer-events: none;
-      opacity: 0.18;  /* very subtle — texture not spectacle */
+      opacity: 0.18;
       mix-blend-mode: multiply;
     }
 
-    /* ── YEAR STAMP ─────────────────────────────────────────────*/
     .year {
       position: absolute;
       top: 9vh;
@@ -304,12 +310,9 @@
       letter-spacing: 0.2em;
       opacity: 0.3;
       text-transform: uppercase;
+      transition: color 0.3s ease;
     }
 
-    /* ── ACCENT LINE — a single diagonal slash ─────────────────
-       A 1px line rotated at an angle cuts across the composition.
-       Pure decoration but it creates visual energy.
-    */
     .slash {
       position: absolute;
       top: 52vh;
@@ -320,28 +323,34 @@
       transform: rotate(25deg);
       transform-origin: top center;
       opacity: 0.5;
+      transition: background 0.3s ease;
     }
 
   </style>
 </head>
 <body>
 
+  <!--
+    THEME TOGGLE BUTTON
+    aria-label tells screen readers what this button does.
+    The JavaScript below will update aria-pressed to announce the current state.
+  -->
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
+    <span id="themeLabel">Dark</span>
+  </button>
+
   <canvas id="c" aria-hidden="true"></canvas>
 
-  <!-- Grid structure lines -->
   <div class="grid-line gl-1" aria-hidden="true"></div>
   <div class="grid-line gl-2" aria-hidden="true"></div>
 
-  <!-- Giant background letter -->
   <div class="bg-letter" aria-hidden="true">S</div>
 
   <div class="stage">
-    <span class="label-side" aria-hidden="true">52°31′N 13°24′E — 2024</span>
-    <span class="year" aria-hidden="true">Vol. 01</span>
 
     <h1>
       <span class="name-first">Side</span>
-      <span class="name-last">chain</span>
+      <span class="name-last">Chain</span>
     </h1>
 
     <div class="role-tag" aria-label="Role">Sound / Writing</div>
@@ -349,15 +358,15 @@
     <div class="slash" aria-hidden="true"></div>
 
     <div class="coordinates" aria-hidden="true">
-      48.8566° N<br>
-      2.3522° E<br>
+      59.9429° N<br>
+      30.2912° E<br>
       ———<br>
-      03:00:00
+      GMT + 3
     </div>
 
     <a href="blog.html" class="blog-link">
       <span class="blog-link-inner">
-        Enter
+        Blog
         <span class="blog-link-arrow" aria-hidden="true">→</span>
       </span>
     </a>
@@ -366,17 +375,101 @@
 
   <script>
     /*
-      RAW OSCILLOSCOPE — a single horizontal waveform line.
-      Much simpler than the circular version, but on this chaotic
-      background it reads as raw/live rather than designed.
-      Think: signal coming through damaged equipment.
+      THEME TOGGLE SYSTEM
+      ══════════════════════════════════════════════════════════
+      
+      1. Check localStorage for saved preference
+      2. If none exists, check system preference (prefers-color-scheme)
+      3. Apply the theme by setting data-theme attribute on <html>
+      4. When button is clicked, toggle and save to localStorage
+      
+      localStorage persists between sessions — your choice is remembered.
+      window.matchMedia checks the OS/browser dark mode setting.
     */
+
+    const html         = document.documentElement;
+    const toggleBtn    = document.getElementById('themeToggle');
+    const themeLabel   = document.getElementById('themeLabel');
+
+    /*
+      Get the current theme — either from localStorage, or from system preference.
+      localStorage.getItem('theme') returns null if never set.
+      window.matchMedia('(prefers-color-scheme: dark)').matches returns true
+      if the user's OS is in dark mode.
+    */
+    function getTheme() {
+      const saved = localStorage.getItem('theme');
+      if (saved) return saved;
+      
+      // No saved preference — check system
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+
+    /*
+      Apply the theme by setting/removing the data-theme attribute.
+      Update the button text to show the opposite theme (what clicking will do).
+      Update aria-pressed for screen reader users.
+    */
+    function applyTheme(theme) {
+      if (theme === 'dark') {
+        html.setAttribute('data-theme', 'dark');
+        themeLabel.textContent = 'Light';  // clicking will switch TO light
+        toggleBtn.setAttribute('aria-pressed', 'true');
+      } else {
+        html.removeAttribute('data-theme');
+        themeLabel.textContent = 'Dark';   // clicking will switch TO dark
+        toggleBtn.setAttribute('aria-pressed', 'false');
+      }
+    }
+
+    /*
+      Toggle between themes.
+      Read current state from the attribute (not from a variable),
+      flip it, save to localStorage, apply it.
+    */
+    function toggleTheme() {
+      const current = html.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const next    = current === 'dark' ? 'light' : 'dark';
+      
+      localStorage.setItem('theme', next);
+      applyTheme(next);
+    }
+
+    // On page load: apply the initial theme immediately (before any render)
+    applyTheme(getTheme());
+
+    // Wire up the button
+    toggleBtn.addEventListener('click', toggleTheme);
+
+    /*
+      OPTIONAL: Listen for system theme changes while the page is open.
+      If the user switches their OS from light to dark mode, the page follows.
+      This only matters if the user has no saved preference — if they've
+      explicitly chosen a theme on your site, we respect that over the system.
+    */
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+      if (!localStorage.getItem('theme')) {
+        applyTheme(e.matches ? 'dark' : 'light');
+      }
+    });
+
+    // ── CANVAS OSCILLOSCOPE (unchanged) ────────────────────────
+
     const c   = document.getElementById('c');
     const ctx = c.getContext('2d');
     let t = 0;
 
     function resize() { c.width = window.innerWidth; c.height = window.innerHeight; }
     window.addEventListener('resize', resize); resize();
+
+    /*
+      The waveform stroke color needs to adapt to the theme.
+      We read --text from the computed styles so it automatically picks up
+      the current theme's text color.
+    */
+    function getTextColor() {
+      return getComputedStyle(document.documentElement).getPropertyValue('--text').trim();
+    }
 
     function draw() {
       ctx.clearRect(0, 0, c.width, c.height);
@@ -388,23 +481,16 @@
       ctx.beginPath();
       for (let i = 0; i <= segs; i++) {
         const x = (i / segs) * w;
-        const p = i / segs; // 0→1 across width
-
-        /*
-          Layered sine waves — different frequencies, different speeds.
-          The result is a waveform that never quite repeats,
-          like a real audio signal.
-        */
+        const p = i / segs;
         const y = mid
           + Math.sin(p * 8  + t * 0.012) * 28
           + Math.sin(p * 3  + t * 0.007) * 18
           + Math.sin(p * 19 + t * 0.022) * 7
           + Math.sin(p * 1.5 + t * 0.004) * 40;
-
         i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
       }
 
-      ctx.strokeStyle = '#0d0d0d';
+      ctx.strokeStyle = getTextColor();
       ctx.lineWidth   = 1.5;
       ctx.stroke();
 
@@ -413,13 +499,8 @@
     }
     requestAnimationFrame(draw);
 
-    /*
-      CURSOR FOLLOWER
-      A tiny dot that chases the mouse with a slight lag.
-      The lag is created by interpolating toward the target position
-      each frame rather than snapping to it.
-      lerp(a, b, t) = a + (b - a) * t — moves 't' fraction closer each frame.
-    */
+    // ── CURSOR FOLLOWER ────────────────────────────────────────
+
     const dot = document.createElement('div');
     Object.assign(dot.style, {
       position: 'fixed',
@@ -428,7 +509,6 @@
       background: '#ff2400',
       pointerEvents: 'none',
       zIndex: '999',
-      transition: 'opacity 0.3s',
       transform: 'translate(-50%, -50%)',
     });
     document.body.appendChild(dot);
@@ -439,7 +519,7 @@
     window.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
 
     function moveDot() {
-      dx += (mx - dx) * 0.12; // lerp — 12% closer each frame
+      dx += (mx - dx) * 0.12;
       dy += (my - dy) * 0.12;
       dot.style.left = dx + 'px';
       dot.style.top  = dy + 'px';

@@ -16,6 +16,13 @@
       --mono:   'Space Mono', monospace;
     }
 
+    html[data-theme="dark"] {
+      --bg:     #0d0d0d;
+      --text:   #f0ede6;
+      --accent: #ff2400;
+      --accent2: #1400ff;
+    }
+
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
@@ -24,9 +31,9 @@
       font-family: var(--font);
       min-height: 100vh;
       cursor: crosshair;
+      transition: background 0.3s ease, color 0.3s ease;
     }
 
-    /* Same noise texture as the landing */
     body::before {
       content: '';
       position: fixed;
@@ -38,10 +45,6 @@
       z-index: 100;
     }
 
-    /* ── THICK LEFT BORDER ──────────────────────────────────────
-       A chunky vertical stripe runs the full height on the left.
-       This is a brutalist layout device — raw structural marking.
-    */
     body::after {
       content: '';
       position: fixed;
@@ -49,23 +52,62 @@
       width: 6px;
       background: var(--text);
       z-index: 50;
+      transition: background 0.3s ease;
     }
 
+    .theme-toggle {
+      position: fixed;
+      top: 28px;
+      right: 48px;
+      z-index: 200;
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: crosshair;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text);
+      opacity: 0.4;
+      transition: opacity 0.2s ease, color 0.3s ease;
+    }
+
+    .theme-toggle:hover,
+    .theme-toggle:focus {
+      opacity: 1;
+      outline: none;
+    }
+
+    .theme-toggle:focus-visible {
+      outline: 1px solid var(--accent);
+      outline-offset: 4px;
+    }
+
+    /*
+      CONTAINER — widened from 900px to 1200px.
+      More horizontal breathing room. On very wide screens (1600px+),
+      we let it grow further via the max-width increase.
+    */
     .container {
-      max-width: 900px;
+      max-width: 1200px;
       margin: 0 auto;
-      padding: 0 48px 80px 54px;
-      /* extra left padding to clear the thick border */
+      padding: 0 64px 100px 64px;
+      /*
+        Increased side padding from 48px to 64px — pushes content
+        away from edges more. Bottom padding also increased.
+      */
     }
 
     /* ── NAV ────────────────────────────────────────────────────*/
     nav {
-      padding: 28px 0 24px;
+      padding: 32px 0 28px;
       display: flex;
       justify-content: space-between;
       align-items: baseline;
       border-bottom: 2px solid var(--text);
       margin-bottom: 0;
+      transition: border-color 0.3s ease;
     }
 
     .nav-name {
@@ -75,6 +117,7 @@
       letter-spacing: -0.01em;
       text-decoration: none;
       color: var(--text);
+      transition: color 0.3s ease;
     }
 
     .nav-links { display: flex; gap: 28px; list-style: none; }
@@ -86,19 +129,26 @@
       text-decoration: none;
       color: var(--text);
       opacity: 0.45;
-      transition: opacity 0.15s;
+      transition: opacity 0.15s, color 0.3s ease;
     }
     .nav-links a:hover,
     .nav-links a[aria-current="page"] { opacity: 1; }
 
     /* ── PAGE HEADER ────────────────────────────────────────────*/
     .page-header {
-      padding: 64px 0 48px;
+      padding: 80px 0 60px;
+      /*
+        Increased top/bottom padding — more space before the posts start.
+        This adds vertical rhythm and prevents the immediate visual crash
+        into dense content.
+      */
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
       border-bottom: 1px solid var(--text);
-      gap: 40px;
+      gap: 60px;
+      /* Increased gap from 40px to 60px — title and meta breathe more */
+      transition: border-color 0.3s ease;
     }
 
     .page-title {
@@ -108,20 +158,16 @@
       line-height: 0.88;
       letter-spacing: -0.04em;
       color: var(--text);
+      transition: color 0.3s ease;
     }
 
-    /*
-      Highlighted word in red — but it's also slightly offset
-      using position: relative + top, so it visually "slips"
-      out of alignment. Intentional disorder.
-    */
     .page-title .hl {
       color: var(--accent);
       position: relative;
       top: 4px;
+      transition: color 0.3s ease;
     }
 
-    /* Issue number / meta info — aligns to bottom of title */
     .header-meta {
       font-family: var(--mono);
       font-size: 0.6rem;
@@ -132,36 +178,47 @@
       text-align: right;
       flex-shrink: 0;
       padding-bottom: 6px;
+      transition: color 0.3s ease;
     }
 
     /* ── POST LIST ──────────────────────────────────────────────*/
-    .post-list { list-style: none; }
-
-    /*
-      Each card is full-width with a thick bottom border.
-      No rounded corners, no shadows — pure structure.
-      The alternating accent color on the tag is the only decoration.
-    */
-    .post-card {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 0 32px;
-      align-items: start;
-      padding: 36px 0;
-      border-bottom: 1px solid var(--text);
-      text-decoration: none;
-      position: relative;
-      overflow: hidden; /* contain the hover fill */
+    .post-list { 
+      list-style: none;
+      padding-top: 20px;
+      /* Small top padding so the first post isn't glued to the header */
     }
 
     /*
-      FULL ROW HOVER FILL
-      On hover, a background floods up from the bottom using scaleY.
-      transform-origin: bottom means it grows upward.
-      The content sits above it via z-index.
+      POST CARD — restructured for horizontal expansion
       
-      This is more dramatic than the subtle accent bar — fits the chaos theme.
+      OLD: grid-template-columns: 1fr auto (content fills, meta shrinks)
+      NEW: 1.5fr 1fr (60/40 split — both columns get substantial space)
+      
+      The left column now has a max-width so the excerpt doesn't become
+      unreadably wide on large screens. The right column has breathing room
+      for the date/tag without feeling cramped.
     */
+    .post-card {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 0 64px;
+      /*
+        Column gap increased from 32px to 64px — creates a clear visual
+        separation between the content area and the meta area.
+      */
+      align-items: start;
+      padding: 48px 0;
+      /*
+        Vertical padding increased from 36px to 48px — each post gets
+        more vertical room. The stacked feeling is broken by this spacing.
+      */
+      border-bottom: 1px solid var(--text);
+      text-decoration: none;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s ease;
+    }
+
     .post-card::after {
       content: '';
       position: absolute;
@@ -169,80 +226,120 @@
       background: var(--text);
       transform: scaleY(0);
       transform-origin: bottom;
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
       z-index: 0;
     }
     .post-card:hover::after { transform: scaleY(1); }
 
-    /* All child content needs z-index to sit above the fill */
     .post-card > * { position: relative; z-index: 1; }
 
-    /* Text colour inverts on hover — white on black */
     .post-title,
     .post-excerpt,
     .post-date,
     .post-tag {
       transition: color 0.3s ease;
     }
+    
     .post-card:hover .post-title   { color: var(--bg); }
-    .post-card:hover .post-excerpt { color: rgba(240,237,230,0.6); }
-    .post-card:hover .post-date    { color: rgba(240,237,230,0.4); }
+    .post-card:hover .post-excerpt { 
+      color: var(--bg);
+      opacity: 0.6;
+    }
+    .post-card:hover .post-date    { 
+      color: var(--bg);
+      opacity: 0.4;
+    }
     .post-card:hover .post-tag     { color: var(--accent); }
 
+    /*
+      POST TITLE — slightly larger to match the wider layout
+    */
     .post-title {
       font-family: var(--font);
       font-weight: 700;
-      font-size: clamp(1.1rem, 2.2vw, 1.5rem);
+      font-size: clamp(1.25rem, 2.4vw, 1.75rem);
+      /*
+        Increased from 1.1rem–1.5rem to 1.25rem–1.75rem.
+        On a wider layout, slightly larger type prevents it from
+        looking lost in the space.
+      */
       letter-spacing: -0.02em;
       color: var(--text);
       line-height: 1.15;
-      margin-bottom: 12px;
+      margin-bottom: 16px;
+      /* Increased from 12px to 16px — more room before excerpt */
     }
 
+    /*
+      POST EXCERPT — max-width removed, line-height increased
+      
+      Previously: max-width: 52ch prevented it from being too wide.
+      Now: we're in a column with a natural width constraint (60% of container),
+      so we don't need the ch limit. It naturally stops at a readable width.
+      
+      Line-height increased from 1.75 to 1.85 — more space between lines
+      makes it feel less dense.
+    */
     .post-excerpt {
       font-family: var(--font);
       font-weight: 300;
-      font-size: 0.88rem;
-      line-height: 1.75;
-      color: rgba(13,13,13,0.55);
-      max-width: 52ch;
+      font-size: 0.92rem;
+      /* Slightly larger from 0.88rem — better readability on wider layout */
+      line-height: 1.85;
+      color: var(--text);
+      opacity: 0.55;
     }
 
+    /*
+      POST META — right-aligned in its column
+      
+      The meta sits in the right column (40% width from the 1.5fr 1fr grid).
+      We want the date and tag flush to the RIGHT edge of that column,
+      so they feel anchored rather than floating in the middle.
+    */
     .post-meta {
-      text-align: right;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      padding-top: 4px;
-      min-width: 68px;
+      gap: 10px;
+      padding-top: 6px;
+      text-align: right;  /* ← This was removed, now restored */
+      margin-left: auto;  /* ← NEW: pushes the entire block to the right */
     }
 
     .post-date {
       font-family: var(--mono);
-      font-size: 0.6rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: rgba(13,13,13,0.4);
-    }
-
-    /* Tags alternate between accent colours for visual noise */
-    .post-tag {
-      font-family: var(--mono);
-      font-size: 0.58rem;
+      font-size: 0.65rem;
+      /* Slightly larger from 0.6rem */
       letter-spacing: 0.12em;
       text-transform: uppercase;
+      color: var(--text);
+      opacity: 0.4;
     }
-    li:nth-child(odd) .post-tag   { color: var(--accent); }
-    li:nth-child(even) .post-tag  { color: var(--accent2); }
+
+    .post-tag {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);  /* Red by default — removed the alternating nth-child logic */
+      transition: color 0.3s ease;
+    }
+
+    /* On hover, tag switches to blue */
+    .post-card:hover .post-tag { 
+      color: var(--accent2); 
+    }
 
     /* ── FOOTER ─────────────────────────────────────────────────*/
     footer {
-      margin-top: 0;
-      padding: 24px 0;
+      margin-top: 40px;
+      /* Added top margin — separates footer from last post */
+      padding: 28px 0;
       display: flex;
       justify-content: space-between;
       align-items: center;
       border-top: 2px solid var(--text);
+      transition: border-color 0.3s ease;
     }
 
     .footer-copy {
@@ -251,6 +348,7 @@
       letter-spacing: 0.1em;
       text-transform: uppercase;
       opacity: 0.35;
+      transition: color 0.3s ease;
     }
 
     .footer-links { display: flex; gap: 24px; }
@@ -262,9 +360,44 @@
       text-decoration: none;
       color: var(--text);
       opacity: 0.35;
-      transition: opacity 0.15s;
+      transition: opacity 0.15s, color 0.3s ease;
     }
     .footer-links a:hover { opacity: 1; }
+
+    /* ── RESPONSIVE ADJUSTMENTS ─────────────────────────────────
+       On smaller screens (tablets/phones), revert to single column
+       so the wide two-column layout doesn't break.
+    */
+    @media (max-width: 900px) {
+      .container {
+        padding: 0 40px 80px 48px;
+      }
+
+      .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 24px;
+        padding: 60px 0 48px;
+      }
+
+      .header-meta {
+        text-align: left;
+        padding-bottom: 0;
+      }
+
+      .post-card {
+        grid-template-columns: 1fr;
+        /* Single column on smaller screens */
+        gap: 16px 0;
+        padding: 32px 0;
+      }
+
+      .post-meta {
+        flex-direction: row;
+        /* Date and tag side-by-side instead of stacked */
+        gap: 16px;
+      }
+    }
 
     /* ── LOAD ANIMATIONS ────────────────────────────────────────*/
     @keyframes fadeIn {
@@ -281,13 +414,17 @@
 </head>
 <body>
 
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
+    <span id="themeLabel">Dark</span>
+  </button>
+
   <div class="container">
 
     <nav aria-label="Main navigation">
-      <a href="index-chaos.html" class="nav-name">Your Name</a>
+      <a href="index.html" class="nav-name">Side Chain</a>
       <ul class="nav-links" role="list">
-        <li><a href="index-chaos.html">Home</a></li>
-        <li><a href="blog-chaos.html" aria-current="page">Writing</a></li>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="blog.html" aria-current="page">Blog</a></li>
         <li><a href="#">About</a></li>
       </ul>
     </nav>
@@ -295,10 +432,7 @@
     <header class="page-header">
       <h1 class="page-title">Field<br><span class="hl">Notes</span></h1>
       <div class="header-meta" aria-label="Publication info">
-        Issue 01<br>
-        2024—ongoing<br>
-        Berlin, DE<br>
-        5 dispatches
+        Saint-Petersburg, RU
       </div>
     </header>
 
@@ -383,6 +517,46 @@
     </footer>
 
   </div>
+
+  <script>
+    const html         = document.documentElement;
+    const toggleBtn    = document.getElementById('themeToggle');
+    const themeLabel   = document.getElementById('themeLabel');
+
+    function getTheme() {
+      const saved = localStorage.getItem('theme');
+      if (saved) return saved;
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+
+    function applyTheme(theme) {
+      if (theme === 'dark') {
+        html.setAttribute('data-theme', 'dark');
+        themeLabel.textContent = 'Light';
+        toggleBtn.setAttribute('aria-pressed', 'true');
+      } else {
+        html.removeAttribute('data-theme');
+        themeLabel.textContent = 'Dark';
+        toggleBtn.setAttribute('aria-pressed', 'false');
+      }
+    }
+
+    function toggleTheme() {
+      const current = html.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const next    = current === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('theme', next);
+      applyTheme(next);
+    }
+
+    applyTheme(getTheme());
+    toggleBtn.addEventListener('click', toggleTheme);
+
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+      if (!localStorage.getItem('theme')) {
+        applyTheme(e.matches ? 'dark' : 'light');
+      }
+    });
+  </script>
 
 </body>
 </html>
