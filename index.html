@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>??</title>
+
+  <!--
+    FONT: Space Grotesk — geometric, slightly quirky, not corporate.
+    Paired with Space Mono for the glitch/terminal moments.
+    These are siblings from the same designer — they clash intentionally.
+  -->
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;700&family=Space+Mono&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg:     #f0ede6;    /* aged paper — not clean white */
+      --text:   #0d0d0d;
+      --accent: #ff2400;    /* screaming scarlet */
+      --accent2: #1400ff;   /* electric blue */
+      --font:   'Space Grotesk', sans-serif;
+      --mono:   'Space Mono', monospace;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      height: 100vh;
+      overflow: hidden;
+      position: relative;
+      cursor: crosshair;  /* cursor change — small detail, big personality */
+    }
+
+    /*
+      NOISE TEXTURE OVERLAY
+      A pseudo-element on body generates a CSS noise pattern.
+      We use an SVG filter via url() data URI — no external files.
+      This is a pure CSS trick to add grain to the background.
+      mix-blend-mode: multiply darkens the grain into the background.
+    */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;  /* shorthand for top/right/bottom/left: 0 */
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+      background-size: 200px 200px;
+      opacity: 0.035;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    /* ── HORIZONTAL RULE GRID ──────────────────────────────────
+       Three full-width lines divide the page into horizontal bands.
+       position: fixed keeps them locked to the viewport.
+       This is a brutalist layout technique — structure as decoration.
+    */
+    .grid-line {
+      position: fixed;
+      left: 0; right: 0;
+      height: 1px;
+      background: var(--text);
+      opacity: 0.12;
+    }
+    .gl-1 { top: 33.33vh; }
+    .gl-2 { top: 66.66vh; }
+
+    /* ── GIANT BACKGROUND LETTER ───────────────────────────────
+       A single oversized letter behind everything.
+       position: fixed, enormous font size, low opacity.
+       This is a technique from Swiss typographic posters.
+       user-select: none prevents the user accidentally selecting it.
+    */
+    .bg-letter {
+      position: fixed;
+      font-family: var(--font);
+      font-weight: 700;
+      font-size: 55vw;
+      line-height: 1;
+      color: var(--text);
+      opacity: 0.04;
+      top: -5vw;
+      right: -8vw;
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+    }
+
+    /* ── MAIN CONTENT ──────────────────────────────────────────*/
+    .stage {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100vh;
+    }
+
+    /*
+      ROTATED LABEL — top left
+      transform: rotate(-90deg) rotates the element.
+      transform-origin: left center — it rotates around its left edge.
+      This is a typographic device from editorial design — running text
+      along the margin, perpendicular to the page.
+    */
+    .label-side {
+      position: absolute;
+      left: 24px;
+      top: 50%;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text);
+      opacity: 0.35;
+      transform: rotate(-90deg) translateX(-50%);
+      transform-origin: left center;
+      white-space: nowrap;
+    }
+
+    /* ── THE NAME — deliberately broken layout ─────────────────
+       Instead of a tidy block, we scatter the first and last name
+       at different positions using absolute positioning.
+       This mimics cut-and-paste zine aesthetics.
+    */
+    .name-first {
+      position: absolute;
+      top: 18vh;
+      left: 10vw;
+      font-family: var(--font);
+      font-weight: 700;
+      font-size: clamp(4rem, 11vw, 10rem);
+      line-height: 0.9;
+      letter-spacing: -0.04em;
+      color: var(--text);
+
+      /*
+        mix-blend-mode: multiply makes this element interact with
+        whatever is behind it — overlapping elements blend together.
+        On the aged paper background, this creates depth without shadows.
+      */
+    }
+
+    .name-last {
+      position: absolute;
+      top: 36vh;
+      left: 22vw;
+      font-family: var(--font);
+      font-weight: 700;
+      font-size: clamp(4rem, 11vw, 10rem);
+      line-height: 0.9;
+      letter-spacing: -0.04em;
+      /*
+        -webkit-text-stroke creates an outlined/stroked text effect.
+        The text fill is transparent, only the stroke shows.
+        This creates a "ghost" version of the text.
+      */
+      color: transparent;
+      -webkit-text-stroke: 2px var(--text);
+    }
+
+    /*
+      GLITCH EFFECT on the outlined name
+      We use a CSS animation that rapidly shifts the element's
+      position using clip-path and translate, mimicking digital
+      signal corruption. The 'steps(1)' easing makes it snap
+      between states rather than interpolate — more glitchy.
+    */
+    .name-last {
+      animation: glitch 4s steps(1) infinite;
+    }
+
+    @keyframes glitch {
+      0%, 90%, 100% {
+        transform: translate(0, 0);
+        -webkit-text-stroke-color: var(--text);
+      }
+      91% {
+        transform: translate(-4px, 2px);
+        -webkit-text-stroke-color: var(--accent);
+      }
+      92% {
+        transform: translate(4px, -2px);
+        -webkit-text-stroke-color: var(--accent2);
+      }
+      93% {
+        transform: translate(0, 0);
+        -webkit-text-stroke-color: var(--text);
+      }
+      96% {
+        transform: translate(3px, 1px);
+        -webkit-text-stroke-color: var(--accent);
+      }
+      97% {
+        transform: translate(0, 0);
+        -webkit-text-stroke-color: var(--text);
+      }
+    }
+
+    /* ── ROLE TAG — sticker aesthetic ──────────────────────────*/
+    .role-tag {
+      position: absolute;
+      top: 28vh;
+      right: 9vw;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      background: var(--accent);
+      color: #f0ede6;
+      padding: 6px 12px 5px;
+      text-transform: uppercase;
+      /*
+        transform: rotate() tilts the element slightly.
+        Small rotations (1-3 degrees) feel handmade/stuck-on.
+        More than ~5 degrees starts to look accidental rather than intentional.
+      */
+      transform: rotate(-2.5deg);
+    }
+
+    /* ── COORDINATES — bottom right corner ─────────────────────*/
+    .coordinates {
+      position: absolute;
+      bottom: 9vh;
+      right: 8vw;
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      color: var(--text);
+      opacity: 0.3;
+      letter-spacing: 0.06em;
+      text-align: right;
+      line-height: 1.8;
+    }
+
+    /* ── BLOG LINK — torn tape aesthetic ───────────────────────*/
+    .blog-link {
+      position: absolute;
+      bottom: 12vh;
+      left: 10vw;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    /*
+      The link text itself sits inside a box with an
+      SVG-drawn underline that looks hand-drawn/wobbly.
+      We achieve this with a background-image gradient trick
+      and border-bottom with offset.
+    */
+    .blog-link-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font);
+      font-weight: 700;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text);
+      border-bottom: 2px solid var(--text);
+      padding-bottom: 4px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .blog-link:hover .blog-link-inner {
+      color: var(--accent2);
+      border-color: var(--accent2);
+    }
+
+    /* Animated arrow that slides right on hover */
+    .blog-link-arrow {
+      display: inline-block;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      /*
+        cubic-bezier(0.34, 1.56, 0.64, 1) is a spring easing —
+        it overshoots slightly and bounces back. The 1.56 y-value
+        exceeds 1, which is what creates the overshoot/spring feel.
+      */
+    }
+
+    .blog-link:hover .blog-link-arrow {
+      transform: translateX(6px);
+    }
+
+    /* ── CANVAS — raw oscilloscope underneath everything ───────*/
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.18;  /* very subtle — texture not spectacle */
+      mix-blend-mode: multiply;
+    }
+
+    /* ── YEAR STAMP ─────────────────────────────────────────────*/
+    .year {
+      position: absolute;
+      top: 9vh;
+      right: 8vw;
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.2em;
+      opacity: 0.3;
+      text-transform: uppercase;
+    }
+
+    /* ── ACCENT LINE — a single diagonal slash ─────────────────
+       A 1px line rotated at an angle cuts across the composition.
+       Pure decoration but it creates visual energy.
+    */
+    .slash {
+      position: absolute;
+      top: 52vh;
+      left: 6vw;
+      width: 1px;
+      height: 14vh;
+      background: var(--accent);
+      transform: rotate(25deg);
+      transform-origin: top center;
+      opacity: 0.5;
+    }
+
+  </style>
+</head>
+<body>
+
+  <canvas id="c" aria-hidden="true"></canvas>
+
+  <!-- Grid structure lines -->
+  <div class="grid-line gl-1" aria-hidden="true"></div>
+  <div class="grid-line gl-2" aria-hidden="true"></div>
+
+  <!-- Giant background letter -->
+  <div class="bg-letter" aria-hidden="true">S</div>
+
+  <div class="stage">
+    <span class="label-side" aria-hidden="true">52°31′N 13°24′E — 2024</span>
+    <span class="year" aria-hidden="true">Vol. 01</span>
+
+    <h1>
+      <span class="name-first">Your</span>
+      <span class="name-last">Name</span>
+    </h1>
+
+    <div class="role-tag" aria-label="Role">Sound / Writing</div>
+
+    <div class="slash" aria-hidden="true"></div>
+
+    <div class="coordinates" aria-hidden="true">
+      48.8566° N<br>
+      2.3522° E<br>
+      ———<br>
+      03:00:00
+    </div>
+
+    <a href="blog-chaos.html" class="blog-link">
+      <span class="blog-link-inner">
+        Enter
+        <span class="blog-link-arrow" aria-hidden="true">→</span>
+      </span>
+    </a>
+
+  </div>
+
+  <script>
+    /*
+      RAW OSCILLOSCOPE — a single horizontal waveform line.
+      Much simpler than the circular version, but on this chaotic
+      background it reads as raw/live rather than designed.
+      Think: signal coming through damaged equipment.
+    */
+    const c   = document.getElementById('c');
+    const ctx = c.getContext('2d');
+    let t = 0;
+
+    function resize() { c.width = window.innerWidth; c.height = window.innerHeight; }
+    window.addEventListener('resize', resize); resize();
+
+    function draw() {
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      const w = c.width, h = c.height;
+      const mid = h * 0.5;
+      const segs = 400;
+
+      ctx.beginPath();
+      for (let i = 0; i <= segs; i++) {
+        const x = (i / segs) * w;
+        const p = i / segs; // 0→1 across width
+
+        /*
+          Layered sine waves — different frequencies, different speeds.
+          The result is a waveform that never quite repeats,
+          like a real audio signal.
+        */
+        const y = mid
+          + Math.sin(p * 8  + t * 0.012) * 28
+          + Math.sin(p * 3  + t * 0.007) * 18
+          + Math.sin(p * 19 + t * 0.022) * 7
+          + Math.sin(p * 1.5 + t * 0.004) * 40;
+
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+
+      ctx.strokeStyle = '#0d0d0d';
+      ctx.lineWidth   = 1.5;
+      ctx.stroke();
+
+      t += 1;
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+
+    /*
+      CURSOR FOLLOWER
+      A tiny dot that chases the mouse with a slight lag.
+      The lag is created by interpolating toward the target position
+      each frame rather than snapping to it.
+      lerp(a, b, t) = a + (b - a) * t — moves 't' fraction closer each frame.
+    */
+    const dot = document.createElement('div');
+    Object.assign(dot.style, {
+      position: 'fixed',
+      width: '6px', height: '6px',
+      borderRadius: '50%',
+      background: '#ff2400',
+      pointerEvents: 'none',
+      zIndex: '999',
+      transition: 'opacity 0.3s',
+      transform: 'translate(-50%, -50%)',
+    });
+    document.body.appendChild(dot);
+
+    let mx = window.innerWidth / 2, my = window.innerHeight / 2;
+    let dx = mx, dy = my;
+
+    window.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+
+    function moveDot() {
+      dx += (mx - dx) * 0.12; // lerp — 12% closer each frame
+      dy += (my - dy) * 0.12;
+      dot.style.left = dx + 'px';
+      dot.style.top  = dy + 'px';
+      requestAnimationFrame(moveDot);
+    }
+    moveDot();
+  </script>
+
+</body>
+</html>
